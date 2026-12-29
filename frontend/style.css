@@ -150,3 +150,15 @@ button:hover, select:hover { background: rgba(255,255,255,.09); }
 
 #legend { left: auto; right: 16px; }
 .threat { font-size: 13px; box-shadow: 0 4px 24px rgba(0,0,0,.4); }
+
+/* ===== Drishti brand ===== */
+:root { --accent: #3b8cff; --brand-teal: #2fe0c2; --brand-grad: linear-gradient(135deg, #2fe0c2, #3b8cff); }
+.brand img { display: block; }
+.word { font-weight: 700; font-size: 20px; letter-spacing: 1.5px; color: #f2f6ff; }
+.seg button.on { background: var(--brand-grad); border-color: transparent; color: #06101c; font-weight: 700; }
+#splash { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; background: radial-gradient(circle at 50% 42%, #132033, #0b0f17 60%); pointer-events: none;
+  animation: splash-out .6s ease 1.6s forwards; }
+#splash .word { font-size: 46px; letter-spacing: 5px; }
+#splash .tag { color: #8fa0bc; font-size: 15px; letter-spacing: .5px; }
+@keyframes splash-out { to { opacity: 0; visibility: hidden; } }

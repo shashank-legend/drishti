@@ -1,8 +1,10 @@
-# Vision Dashboard: monocular 3D scene understanding with a predictive risk field
+<p align="center"><img src="docs/logo.svg" alt="Drishti: see the risk before it happens" width="520"></p>
+
+# Drishti: monocular 3D scene understanding with a predictive risk field
 
 **Theme:** Intelligent Scene Understanding & Visual Simulation
 
-A Tesla-inspired driving visualisation built from a **single ordinary dashcam video**:
+A driver-awareness visualisation built from a **single ordinary dashcam video**:
 no lidar, no radar, no GPU required. The system detects and tracks road users, estimates
 where they are in metres, predicts where they're going, scores collision risk, and renders
 everything as a live 3D digital twin with a GPU-shaded **risk field** on the road.

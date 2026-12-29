@@ -17,7 +17,7 @@ import { createCameraProjection } from './cameraProjection.js';
 import { Environment } from './environment.js';
 
 const LEVEL_COLOR = { safe: 0x3ddc84, caution: 0xffb020, danger: 0xff4d4f };
-const PATH_BLUE = 0x3e7bff;
+const PATH_BLUE = 0x3b8cff;
 const toV3 = (x, z, y = 0) => new THREE.Vector3(x, y, -z);
 const VEHICLES = new Set(['car', 'truck', 'bus', 'auto-rickshaw', 'motorcycle', 'bicycle']);
 const ROAD_LEN = 240, ROAD_SEG = 120, ROAD_Z0 = -15;   // road mesh covers 15 m behind .. 225 m ahead

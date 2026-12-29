@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Vision Dashboard</title>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <title>Drishti · See the risk before it happens</title>
+  <link rel="icon" type="image/svg+xml" href="brand/mark.svg" />
+  <link rel="stylesheet" href="style.css" />
   <script type="importmap">
     {
       "imports": {
@@ -15,8 +16,13 @@
   </script>
 </head>
 <body>
+  <div id="splash" aria-hidden="true">
+    <img src="brand/mark.svg" alt="" width="104" height="104" />
+    <div class="word">drishti</div>
+    <div class="tag">See the risk before it happens.</div>
+  </div>
   <header class="topbar">
-    <div class="brand"><span class="dot"></span> Vision Dashboard <small>monocular scene understanding</small></div>
+    <div class="brand"><img src="brand/mark.svg" alt="" width="30" height="30" /><span class="word">drishti</span><small>See the risk before it happens.</small></div>
     <div class="controls">
       <select id="source" title="Input source"></select>
       <button id="play" title="Play / pause (space)">Pause</button>

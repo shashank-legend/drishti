@@ -21,7 +21,18 @@
 \lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single,backgroundcolor=\color{black!3},
         columns=fullflexible,keepspaces=true}
 
-\title{\textbf{Tesla-Inspired 3D Scene Understanding\\with a Predictive Risk Field}\\[4pt]
+\definecolor{brandteal}{HTML}{14A38B}
+\definecolor{brandblue}{HTML}{2F6FD6}
+% Drishti mark: an eye with a road running into it (drawn in TikZ, no image file needed)
+\newcommand{\drishtimark}{\begin{tikzpicture}[scale=0.55,line cap=round,line join=round]
+  \draw[brandblue,line width=1.6pt] (-2.6,0) .. controls (-1.2,2.0) and (1.2,2.0) .. (2.6,0) .. controls (1.2,-2.0) and (-1.2,-2.0) .. (-2.6,0) -- cycle;
+  \draw[brandteal,line width=1.5pt] (-0.25,0) -- (-1.25,-1.15) (0.25,0) -- (1.25,-1.15);
+  \draw[brandteal,line width=1pt] (0,-0.45) -- (0,-0.65) (0,-1.0) -- (0,-1.3);
+  \fill[brandblue] (0,0.45) circle (0.45);
+\end{tikzpicture}}
+
+\title{\drishtimark\\[6pt]\textbf{Drishti: See the Risk Before It Happens}\\[4pt]
+\large 3D Scene Understanding with a Predictive Risk Field\\[2pt]
 \large Monocular perception, explainable collision reasoning and a live 3D digital twin\\
 from a single dashcam video, adapted to Indian roads}
 \author{K~Shashank~Reddy\\[2pt]\small Intelligent Scene Understanding \& Visual Simulation}
@@ -31,7 +42,7 @@ from a single dashcam video, adapted to Indian roads}
 \maketitle
 
 \begin{abstract}
-We present a driving-scene understanding system that turns \emph{one ordinary dashcam video}
+We present \emph{Drishti}, a driving-scene understanding system that turns \emph{one ordinary dashcam video}
 into a live three-dimensional digital twin of the road, with no lidar, no radar and no GPU.
 Road users are detected (YOLO11), tracked (ByteTrack), placed in metric 3D coordinates by fusing a
 ground-plane cue with an object-size prior, and filtered with an outlier-gated Kalman filter that yields

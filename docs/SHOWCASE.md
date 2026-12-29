@@ -16,7 +16,7 @@
 
 > What if a $20 dashcam could see the road like a self-driving car?
 >
-> For our Computer Graphics project (theme: *Intelligent Scene Understanding & Visual Simulation*), our team built a Tesla-inspired dashboard that turns a single ordinary dashcam video into a live 3D digital twin of the road. No lidar, no radar, no GPU.
+> For our Computer Graphics project (theme: *Intelligent Scene Understanding & Visual Simulation*), our team built **Drishti**, a driver-awareness dashboard that turns a single ordinary dashcam video into a live 3D digital twin of the road. No lidar, no radar, no GPU.
 >
 > 🔍 Detects and tracks cars, trucks, pedestrians and cyclists (YOLO11 + ByteTrack)
 > 📏 Estimates real-world distance from ONE camera by fusing road geometry with known object sizes
