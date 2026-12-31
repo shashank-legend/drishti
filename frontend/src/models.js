@@ -277,6 +277,26 @@ export function makeCow(scale = 1) {
   return g;
 }
 
+/** Pickup / van-sized: a cab in front and an open bed behind. */
+export function makePickup(color = PALETTE.vehicle) {
+  const L = 5.4, W = 2.0, h = L / 2;
+  const g = new THREE.Group();
+  const body = mat(color);
+  g.add(new THREE.Mesh(profile([[h, 0.42], [h, 0.95], [h - 1.3, 1.12], [-h, 1.12], [-h, 0.42]], W, 0.09), body));
+  g.add(new THREE.Mesh(taper(profile([[h - 1.3, 1.1], [h - 2.0, 1.95], [-0.45, 1.95], [-0.55, 1.1]], W - 0.14, 0.06), 1.1, 1.95, 0.16), glassMat()));
+  const roof = new THREE.Mesh(new RoundedBoxGeometry(W * 0.74, 0.07, 1.1, 2, 0.02), body);
+  roof.position.set(0, 1.97, 0.15);
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(W - 0.25, 0.03, 2.1), mat(0x2a2e35, { roughness: 0.9 }));
+  bed.position.set(0, 1.225, 1.55);
+  g.add(roof, bed);
+  headLights(g, W, 0.85, -h - 0.005);
+  addWheels(g, [[-W / 2 + 0.12, -h + 1.0], [W / 2 - 0.12, -h + 1.0], [-W / 2 + 0.12, h - 1.1], [W / 2 - 0.12, h - 1.1]], 0.42, 0.28);
+  tailLights(g, W, 0.95, h + 0.005);
+  shadows(g);
+  Object.assign(g.userData, { body, length: L, width: W });
+  return g;
+}
+
 export function makeModel(cls, riders = 0) {
   if (cls === 'person') return makePerson();
   if (cls === 'bicycle' || cls === 'motorcycle') return makeBike(riders);
@@ -296,5 +316,6 @@ export function makeModel(cls, riders = 0) {
     Object.assign(g.userData, { body: m, length: 0.4, width: 0.4, static: true });
     return g;
   }
-  return makeCar({ suv: Math.random() < 0.35 });
+  if (cls === 'pickup') return makePickup();
+  return makeCar({ suv: cls === 'suv' });
 }

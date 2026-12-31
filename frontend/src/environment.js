@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 
 const MODES = {
-  day:   { bg: 0x0d1014, fog: [45, 110], hemi: 1.1, sun: 1.6, sunColor: 0xffffff, tail: 0.4, beams: 0, rain: false, wet: false },
+  day:   { bg: 0x0b0f17, fog: [60, 150], hemi: 1.1, sun: 1.6, sunColor: 0xffffff, tail: 0.4, beams: 0, rain: false, wet: false },
   night: { bg: 0x04060a, fog: [35, 95],  hemi: 0.12, sun: 0.12, sunColor: 0x8aa4ff, tail: 4.0, beams: 1, rain: false, wet: false },
   rain:  { bg: 0x161b22, fog: [18, 75
 

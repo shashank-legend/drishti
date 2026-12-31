@@ -2,6 +2,7 @@
 
 ## Resume bullets (pick 2–3, adapt per person)
 
+- Built a **seven-camera surround-view** mode (YOLO26, Kalman tracking on the road, all-round collision risk, 76% of labelled objects found within 30 m on unseen Argoverse 2 drives)
 - Built a real-time **monocular 3D scene-understanding** system that turns ordinary dashcam video into a live 3D digital twin (YOLO11 + ByteTrack + Kalman filtering), running at ~14 FPS on a laptop CPU.
 - Designed a **two-cue monocular distance estimator** (ground-plane geometry fused with object-size priors, reliability-weighted) and a distance-aware Kalman filter for relative velocity estimation.
 - Implemented explainable **collision-risk reasoning** (time-to-collision, cut-in prediction, vulnerable-road-user weighting) with human-readable alert justifications.

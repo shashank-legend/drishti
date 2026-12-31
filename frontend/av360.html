@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Drishti · 360° replay</title>
+  <link rel="icon" type="image/svg+xml" href="brand/mark.svg" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Outfit:wght@300..700&display=swap" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+  </script>
+</head>
+<body class="day">
+  <header class="appbar">
+    <div class="brand"><img src="brand/mark.svg" alt="" width="32" height="32" /><img id="wordmark" class="wordmark" src="brand/wordmark-ink.svg" alt="drishti" width="98" height="30" /></div>
+    <select id="drive" aria-label="Recorded drive"></select>
+    <div class="appbar-end">
+      <label class="toggle" title="Outlines of what the dataset says is really there"><input type="checkbox" id="truth" /> Labels</label>
+      <button id="theme" class="btn">Night</button>
+    </div>
+  </header>
+  <main class="replay">
+    <section id="viewport" aria-label="3D view of the road around the car">
+      <div class="hud">
+        <div class="speed-row"><span id="speedVal">0</span><span class="unit">km/h</span></div>
+        <div class="hud-state"><div id="gears" class="gears"><span data-g="P">P</span><span data-g="R">R</span><span data-g="D">D</span></div><span id="egoState"></span></div>
+      </div>
+      <div id="threat" class="banner safe" role="status">
+        <div><div id="threatText" class="banner-title">Loading</div><div id="threatDetail" class="banner-detail"></div></div>
+      </div>
+      <div class="seg views" id="views" role="group" aria-label="Camera view">
+        <button data-view="back" class="on" title="Key 1">Back</button>
+        <button data-view="front" title="Key 2">Front</button>
+        <button data-view="top" title="Key 3">Top</button>
+        <button data-view="orbit" title="Key 4">Orbit</button>
+      </div>
+      <div class="transport">
+        <button id="play" class="play" aria-label="Play" title="Space"></button>
+        <span id="time" class="time">0.0 s</span>
+        <div class="track"><div id="marks" title="Amber: caution. Red: collision risk."></div><input id="scrub" type="range" min="0" value="0" aria-label="Position in the drive" /></div>
+        <button id="rate" class="btn small" title="Playback speed">1×</button>
+      </div>
+      <figure id="zoom" hidden><img alt="" /><figcaption></figcaption><button class="btn small">Close</button></figure>
+    </section>
+    <aside id="side">
+      <section aria-label="Cameras">
+        <h2>Cameras</h2>
+        <div class="ring" id="ring"></div>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>Nearest to you</h2><span id="count" class="muted"></span></div>
+        <ul id="nearby"></ul>
+      </section>
+      <details class="card">
+        <summary><h2>How accurate is this drive?</h2></summary>
+        <dl class="grid" id="metrics"></dl>
+        <p class="muted">Within 30 m, against the dataset's labels. Argoverse 2 (CC BY-NC-SA 4.0). Detection was run once in advance; our own speed, gear and the map come from the dataset.</p>
+      </details>
+    </aside>
+  </main>
+  <script type="module" src="src/av360.js"></script>
+</body>
+</html>

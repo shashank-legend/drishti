@@ -32,6 +32,8 @@ import numpy as np
 
 WORK_W = 320          # odometry runs on a small grey image (fast on a CPU)
 V_MAX = 40.0          # m/s searched (144 km/h)
+V_REV = 8.0           # m/s searched backwards (parking / backing up)
+REV_GATE = 6.0        # only look for reverse below this forward speed: no car flips at 60 km/h
 
 
 class EgoMotion:
@@ -41,7 +43,7 @@ class EgoMotion:
         self.bottom = int(self.h * bottom_crop) - 2
         self.prev = None
         self.prev_t = None
-        self.speed = 0.0          # m/s, smoothed, >= 0
+        self.speed = 0.0          # m/s, smoothed, signed: negative = reversing
         self.yaw_rate = 0.0       # rad/s, + = turning right
         self.moving = False
         self.quality = 0.0        # 0..1, how clearly the best speed beats the others
@@ -75,7 +77,7 @@ class EgoMotion:
         """Photometric error of predicting `cur` from `prev` after driving d metres."""
         gx, gy = self._grid
         dy_c = gy - sy - hy                              # current pixel, shake removed
-        dy_p = dy_c / (1.0 + d * dy_c / fh)              # where that road point was before
+        dy_p = dy_c / np.maximum(1.0 + d * dy_c / fh, 0.2)              # where that road point was before
         map_y = (hy + dy_p).astype(np.float32)
         map_x = (self.w / 2 + (gx - sx - self.w / 2) * (dy_p / dy_c)).astype(np.float32)
         warped = cv2.remap(prev, map_x, map_y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
@@ -126,10 +128,22 @@ class EgoMotion:
         d_max = V_MAX * dt
         ds = np.linspace(0.0, d_max, 21)
         errs = np.array([err(d) for d in ds])
-        k = int(errs.argmin())
-        fine = np.linspace(ds[max(k - 1, 0)], ds[min(k + 1, len(ds) - 1)], 9)
-        ferrs = np.array([err(d) for d in fine])
-        g_best, g_err = float(fine[ferrs.argmin()]), float(ferrs.min())
+
+        def refine(grid, values):
+            k = int(np.argmin(values))
+            fine = np.linspace(grid[max(k - 1, 0)], grid[min(k + 1, len(grid) - 1)], 9)
+            ferrs = [err(d) for d in fine]
+            i = int(np.argmin(ferrs))
+            return float(fine[i]), float(ferrs[i])
+
+        g_best, g_err = refine(ds, errs)
+        d_min = 0.0
+        if self.speed < REV_GATE:        # backing up: the road slides UP and inward instead
+            d_min = -V_REV * dt
+            back = np.linspace(d_min, 0.0, 9)
+            b_best, b_err = refine(back, [err(d) for d in back])
+            if b_best < 0 and b_err < 0.97 * g_err:      # must clearly beat every forward speed
+                g_best, g_err = b_best, b_err
         best, ebest = g_best, g_err
 
         # 2) physics window. Repeating road paint (3 m dashes) creates ALIASES: a dash end
@@ -140,7 +154,7 @@ class EgoMotion:
         if getattr(self, "_n", 0) >= 4:
             d_pred = self.speed * dt
             wnd = (7.0 * dt + 0.8) * dt
-            loc = np.linspace(max(d_pred - wnd, 0.0), d_pred + wnd, 9)
+            loc = np.linspace(max(d_pred - wnd, d_min), max(d_pred + wnd, d_min), 9)
             lerrs = np.array([err(d) for d in loc])
             l_best, l_err = float(loc[lerrs.argmin()]), float(lerrs.min())
             far = abs(g_best - l_best) > 2 * wnd
@@ -176,9 +190,9 @@ class EgoMotion:
             self.speed += float(np.clip((med - self.speed) * k, -a_max * dt, a_max * dt))
         self.yaw_rate += (float(np.clip(yaw_rate, -1.0, 1.0)) - self.yaw_rate) * (1 - math.exp(-dt / 0.4))
         # hysteresis so the car doesn't flicker between stopped and creeping
-        if self.moving and self.speed < 1.0:
+        if self.moving and abs(self.speed) < 0.6:
             self.moving = False
-        elif not self.moving and self.speed > 2.0:
+        elif not self.moving and (self.speed > 2.0 or self.speed < -1.0):    # reversing is slow
             self.moving = True
         if not self.moving:
             self.yaw_rate *= 0.5
@@ -186,5 +200,5 @@ class EgoMotion:
 
     def state(self) -> dict:
         v = self.speed if self.moving else 0.0
-        return {"speed": round(v, 2), "kmh": round(v * 3.6, 1), "yaw_rate": round(self.yaw_rate, 3),
+        return {"speed": round(v, 2), "kmh": round(abs(v) * 3.6, 1), "reverse": v < 0, "yaw_rate": round(self.yaw_rate, 3),
                 "moving": self.moving, "quality": round(self.quality, 2)}

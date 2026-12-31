@@ -14,7 +14,8 @@ from app.perception.geometry import MonoGeometry  # noqa: E402
 from app.reasoning.risk import assess, required_decel, scaled  # noqa: E402
 
 CAM = CameraConfig(hfov_deg=70, height_m=1.35, horizon_ratio=0.5)
-
+import cv2
+from app.perception.egomotion import EgoMotion
 
 def box_at(geom, cls, x, z):
     w, h = SIZE_PRIORS[cls]
@@ -158,3 +159,34 @@ def test_server_endpoints():
     cfg = c.get("/api/config").json()
     assert cfg["risk"]["emergency_decel"] == 6.0 and cfg["weather_factors"]["fog"] == 1.7
     assert isinstance(c.get("/api/videos").json(), list)
+
+
+def _drive(speed, frames=14, dt=0.1):
+    """Render a textured flat road as a pinhole camera would while driving at `speed` m/s."""
+    w, h, f, cam_h, hy = 320, 180, 260.0, 1.4, 80.0
+    tex = cv2.GaussianBlur(np.random.default_rng(1).integers(0, 255, (2048, 1024), np.uint8), (0, 0), 2)
+    cols, rows = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+    z = f * cam_h / np.maximum(rows - hy, 1.0)
+    x = (cols - w / 2) * z / f
+    ego = EgoMotion(w, h, 1.0)
+    for i in range(frames):
+        along = ((z + speed * i * dt) * 25).astype(np.float32) % 2048
+        img = cv2.remap(tex, (x * 25 + 512).astype(np.float32), along, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        img[rows <= hy + 2] = 128
+        state = ego.update(cv2.cvtColor(img, cv2.COLOR_GRAY2BGR), i * dt, hy, f, cam_h)
+    return state
+
+
+def test_ego_motion_detects_reverse():
+    s = _drive(-3.0)
+    assert s["moving"] and s["reverse"] and s["speed"] < -2.0 and s["kmh"] > 7
+
+
+def test_ego_motion_forward_is_not_reverse():
+    s = _drive(8.0)
+    assert s["moving"] and not s["reverse"] and s["speed"] > 6.0
+
+
+def test_ego_motion_standing_still():
+    s = _drive(0.0)
+    assert not s["moving"] and not s["reverse"]

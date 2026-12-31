@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Drishti · See the risk before it happens</title>
   <link rel="icon" type="image/svg+xml" href="brand/mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Outfit:wght@300..700&display=swap" />
   <link rel="stylesheet" href="style.css" />
   <script type="importmap">
     {
@@ -17,102 +20,140 @@
 </head>
 <body>
   <div id="splash" aria-hidden="true">
-    <img src="brand/mark.svg" alt="" width="104" height="104" />
-    <div class="word">drishti</div>
+    <img src="brand/mark.svg" alt="" width="96" height="96" />
+    <img src="brand/wordmark.svg" alt="drishti" width="250" height="77" />
     <div class="tag">See the risk before it happens.</div>
   </div>
-  <header class="topbar">
-    <div class="brand"><img src="brand/mark.svg" alt="" width="30" height="30" /><span class="word">drishti</span><small>See the risk before it happens.</small></div>
-    <div class="controls">
-      <select id="source" title="Input source"></select>
-      <button id="play" title="Play / pause (space)">Pause</button>
-      <div class="seg" id="views">
-        <button data-view="chase" class="on" title="1">Chase</button>
-        <button data-view="top" title="2">Top</button>
-        <button data-view="orbit" title="3">Orbit</button>
-      </div>
-      <select id="weather" title="Environment simulation (also changes risk thresholds)">
-        <option value="day">☀ Day</option>
-        <option value="night">☾ Night</option>
-        <option value="rain">☂ Rain</option>
-        <option value="fog">≋ Fog</option>
-      </select>
-      <label class="toggle" title="Predictive risk heat-map on the road (R)"><input type="checkbox" id="showField" /> Risk field</label>
-      <label class="toggle" title="Predicted trajectories of other road users"><input type="checkbox" id="showPaths" /> Paths</label>
-      <label class="toggle" title="Class labels above every object (L)"><input type="checkbox" id="showLabels" /> Labels</label>
-      <label class="toggle" title="Project the camera image onto the 3D road (P)"><input type="checkbox" id="showProj" /> Road projection</label>
+
+  <header class="appbar">
+    <div class="brand">
+      <img src="brand/mark.svg" alt="" width="32" height="32" />
+      <img class="wordmark" src="brand/wordmark.svg" alt="drishti" width="98" height="30" />
     </div>
-    <div class="stats"><span id="status">Connecting…</span><span id="fps"></span></div>
+    <div class="source">
+      <select id="source" aria-label="Input source"></select>
+      <button id="play" class="btn" title="Play or pause (Space)">Pause</button>
+    </div>
+    <div class="appbar-end">
+      <div class="conn" role="status"><i id="connDot" data-state="wait"></i><span id="status">Connecting…</span><span id="fps"></span></div>
+      <a class="btn link" href="av360.html">360° map</a>
+      <div class="menu">
+        <button id="displayBtn" class="btn" aria-expanded="false" aria-controls="displayMenu">Display</button>
+        <div id="displayMenu" class="popover" hidden>
+          <label class="field">Conditions
+            <select id="weather" title="Also changes risk thresholds">
+              <option value="day">Day</option>
+              <option value="night">Night</option>
+              <option value="rain">Rain</option>
+              <option value="fog">Fog</option>
+            </select>
+          </label>
+          <fieldset>
+            <legend>Show on the 3D road</legend>
+            <label class="toggle"><input type="checkbox" id="showField" /> Risk field <kbd>R</kbd></label>
+            <label class="toggle"><input type="checkbox" id="showPaths" /> Predicted paths</label>
+            <label class="toggle"><input type="checkbox" id="showLabels" /> Object labels <kbd>L</kbd></label>
+            <label class="toggle"><input type="checkbox" id="showProj" /> Camera projection <kbd>P</kbd></label>
+          </fieldset>
+          <p class="hint"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> views · <kbd>Space</kbd> pause · <kbd>Esc</kbd> deselect</p>
+        </div>
+      </div>
+    </div>
   </header>
 
   <main>
-    <section id="viewport">
+    <section id="viewport" aria-label="3D view of the road">
       <div id="edge" class="edge safe"></div>
-      <div id="speedo" class="speedo" title="Ego speed measured from the video (visual odometry)">
-        <div class="speed-row"><span id="speedVal">0</span><span class="unit">km/h</span></div>
-        <div id="gears" class="gears"><span data-g="P">P</span><span data-g="R">R</span><span data-g="N">N</span><span data-g="D">D</span></div>
-        <div id="egoState" class="ego-state">STOPPED</div>
-      </div>
-      <div id="cluster" class="cluster">
-        <span id="turnL" class="turn" aria-label="Turning left">&#9664;</span>
-        <div id="autosteer" class="autosteer off" title="Lane lines found: driving assistance can follow the lane">
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-            <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M3.2 11h6.6M14.2 11h6.6M12 14.2V21"/></svg>
-          <span id="autosteerText">No lane</span>
+
+      <div id="threat" class="banner safe" role="status" aria-live="polite">
+        <svg class="ico ico-safe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>
+        <svg class="ico ico-caution" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>
+        <svg class="ico ico-danger" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2.5h8L21.500 8v8L16 21.500H8L2.500 16V8z"/><path d="M12 7v6M12 16.500v.01"/></svg>
+        <div>
+          <div id="threatText" class="banner-title">Road clear</div>
+          <div id="threatDetail" class="banner-detail">No hazards detected</div>
         </div>
-        <span id="turnR" class="turn" aria-label="Turning right">&#9654;</span>
       </div>
-      <div id="threat" class="threat safe"><span id="threatText">ALL CLEAR</span></div>
-      <div id="ldw" class="ldw" hidden></div>
-      <div id="legend">
-        <span><i class="sw safe"></i>safe</span><span><i class="sw caution"></i>caution</span><span><i class="sw danger"></i>danger</span>
+
+      <div class="hud" title="Speed estimated from the video">
+        <div class="speed-row"><span id="speedVal">0</span><span class="unit">km/h</span></div>
+        <div class="hud-state">
+          <div id="gears" class="gears" aria-hidden="true"><span data-g="P">P</span><span data-g="R">R</span><span data-g="D">D</span></div>
+          <span id="egoState">Stopped</span>
+        </div>
+        <div class="lane-row">
+          <span id="turnL" class="turn" aria-label="Turning left">◀</span>
+          <div id="autosteer" class="lane off"><i></i><span id="autosteerText">No lane</span></div>
+          <span id="turnR" class="turn" aria-label="Turning right">▶</span>
+        </div>
+      </div>
+
+      <div class="seg views" id="views" role="group" aria-label="Camera view">
+        <button data-view="chase" class="on" title="Key 1">Chase</button>
+        <button data-view="top" title="Key 2">Top</button>
+        <button data-view="orbit" title="Key 3">Orbit</button>
       </div>
     </section>
 
     <aside id="side">
-      <div class="card cam">
-        <div class="card-h">Camera · detections</div>
+      <section class="cam" aria-label="Camera">
         <div class="cam-wrap">
           <img id="frame" alt="Dashcam frame with detections" hidden />
           <div id="noframe">Waiting for camera feed…</div>
         </div>
+      </section>
+
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabDrive" aria-controls="panelDrive" aria-selected="true">Drive</button>
+        <button role="tab" id="tabSystem" aria-controls="panelSystem" aria-selected="false">System</button>
       </div>
 
-      <div class="card">
-        <div class="card-h">Alerts <small>click to inspect</small></div>
-        <ul id="alerts"><li class="empty">No hazards detected</li></ul>
+      <div class="panel" id="panelDrive" role="tabpanel" aria-labelledby="tabDrive">
+        <section class="card" id="inspect" hidden>
+          <div class="card-h"><h2 id="insTitle"></h2><button id="insClose" class="btn small" aria-label="Close object details">Close</button></div>
+          <p id="insReason" class="muted"></p>
+          <div class="meter" aria-label="Risk"><div id="insBar"></div></div>
+          <dl class="grid" id="insGrid"></dl>
+        </section>
+
+        <section class="card">
+          <div class="card-h"><h2>Alerts</h2><span class="muted">Select for details</span></div>
+          <ul id="alerts"></ul>
+          <p id="noAlerts" class="empty">Nothing needs your attention.</p>
+        </section>
+
+        <section class="card">
+          <div class="card-h"><h2>Risk, last 20 s</h2><span class="muted" id="riskNow"></span></div>
+          <div class="chart">
+            <canvas id="timeline" role="img" aria-label="Highest object risk over the last 20 seconds"></canvas>
+            <div id="tip" class="tip" hidden></div>
+          </div>
+        </section>
+
+        <section class="card" id="chaosCard" hidden>
+          <div class="card-h"><h2>Road chaos</h2><span class="muted">Mixed, unmarked traffic</span></div>
+          <div class="chaos-top"><span id="chaosScore">0</span><span class="muted">/ 100</span><span id="chaosLabel" class="chip">calm</span></div>
+          <div id="chaosBars" class="bars"></div>
+          <div id="chaosMix" class="chips"></div>
+          <p id="vlaneInfo" class="muted"></p>
+        </section>
+
+        <section class="card" id="violCard" hidden>
+          <div class="card-h"><h2>Violations</h2><span class="muted" id="violCount"></span></div>
+          <ul id="violList"></ul>
+        </section>
       </div>
 
-      <div class="card" id="chaosCard" hidden>
-        <div class="card-h">Road Chaos Index <small>India: unstructured traffic</small></div>
-        <div class="chaos-top"><span id="chaosScore">0</span><span id="chaosLabel">calm</span></div>
-        <div id="chaosBars" class="chaos-bars"></div>
-        <div id="chaosMix" class="chaos-mix"></div>
-        <p id="vlaneInfo" class="calib"></p>
-      </div>
-
-      <div class="card" id="violCard" hidden>
-        <div class="card-h">Traffic violations <small id="violCount"></small></div>
-        <ul id="violList"></ul>
-      </div>
-
-      <div class="card" id="inspect" hidden>
-        <div class="card-h">Object <span id="insTitle"></span></div>
-        <div class="grid" id="insGrid"></div>
-        <div class="bar"><div id="insBar"></div></div>
-        <p id="insReason"></p>
-      </div>
-
-      <div class="card">
-        <div class="card-h">Risk timeline <small>last 20 s</small></div>
-        <canvas id="timeline" height="70"></canvas>
-      </div>
-
-      <div class="card">
-        <div class="card-h">Pipeline <small id="pipeTotal"></small></div>
-        <div id="pipeBar" class="pipe-bar"></div>
-        <div id="pipeLegend" class="pipe-legend"></div>
-        <p id="calib" class="calib"></p>
+      <div class="panel" id="panelSystem" role="tabpanel" aria-labelledby="tabSystem" hidden>
+        <section class="card">
+          <div class="card-h"><h2>Processing time per frame</h2><span class="muted" id="pipeTotal"></span></div>
+          <div id="pipeBar" class="bars"></div>
+          <p id="pipeLegend" class="muted"></p>
+        </section>
+        <section class="card">
+          <div class="card-h"><h2>Camera calibration</h2></div>
+          <p id="calib" class="muted">No camera in use.</p>
+        </section>
       </div>
     </aside>
   </main>

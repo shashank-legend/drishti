@@ -33,8 +33,8 @@
 
 \title{\drishtimark\\[6pt]\textbf{Drishti: See the Risk Before It Happens}\\[4pt]
 \large 3D Scene Understanding with a Predictive Risk Field\\[2pt]
-\large Monocular perception, explainable collision reasoning and a live 3D digital twin\\
-from a single dashcam video, adapted to Indian roads}
+\large Camera-only perception, all-round collision reasoning and a live 3D digital twin\\
+from seven cameras, with a single-dashcam mode adapted to Indian roads}
 \author{K~Shashank~Reddy\\[2pt]\small Intelligent Scene Understanding \& Visual Simulation}
 \date{\today}
 
@@ -42,6 +42,10 @@ from a single dashcam video, adapted to Indian roads}
 \maketitle
 
 \begin{abstract}
+\noindent In its main \emph{surround mode}, Drishti takes seven cameras, detects road users with YOLO26, tracks them
+on the road with a Kalman filter and assesses collision risk ahead, beside and behind (Section~\ref{sec:surround}).
+The rest of this abstract describes the single-camera mode.
+
 We present \emph{Drishti}, a driving-scene understanding system that turns \emph{one ordinary dashcam video}
 into a live three-dimensional digital twin of the road, with no lidar, no radar and no GPU.
 Road users are detected (YOLO11), tracked (ByteTrack), placed in metric 3D coordinates by fusing a
@@ -54,7 +58,7 @@ auto-rickshaws (verified zero-shot with CLIP), multi-rider two-wheelers and unma
 An offline benchmark against synthetic ground truth shows that the fused distance estimate is \textbf{18\,\%}
 more accurate than the better single cue, that Kalman outlier gating halves the velocity error
 (1.10\,$\to$\,0.57\,m/s) and cuts TTC error by 64\,\%, and that a 20~px horizon error inflates distance error
-more than fourfold, which motivates the lane-based self-calibration. The system and its 37 automated tests are open source.
+more than fourfold, which motivates the lane-based self-calibration. The system and its 50 automated tests are open source.
 \end{abstract}
 
 \section{Introduction}
@@ -289,7 +293,63 @@ Range & Road pixels & $n$ & Vehicles & $n$\\\midrule
 \end{table}
 
 \subsection{Software quality}
-37 pytest cases cover stereo and neural depth, fusion, geometry round-trips, Kalman convergence and gating, monotonicity and boundedness of the risk score, cut-in prediction, animal and vulnerable-user handling, queue suppression, weather scaling, both simulators and the HTTP endpoints. They run on Python~3.9 and 3.11 in CI for every push.
+50 pytest cases cover stereo and neural depth, fusion, geometry round-trips, Kalman convergence and gating, monotonicity and boundedness of the risk score, cut-in prediction, animal and vulnerable-user handling, queue suppression, weather scaling, both simulators and the HTTP endpoints. They run on Python~3.9 and 3.11 in CI for every push.
+
+\section{Surround Mode (Seven Cameras)}\label{sec:surround}
+This mode processes a recorded Argoverse~2 drive with seven ring cameras, an HD map and the vehicle pose.
+YOLO26-medium runs once per drive; boxes are placed on the mapped road surface and merged across overlapping cameras
+(Figure~\ref{fig:av2}).
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[node distance=5mm and 6mm,font=\small,>=Stealth,
+  b/.style={draw=accent,rounded corners,align=center,minimum height=10mm,text width=26mm}]
+  \node[b] (cam) {7 ring\\cameras};
+  \node[b,right=of cam] (det) {YOLO26m\\(cached)};
+  \node[b,right=of det] (place) {Place on\\mapped road};
+  \node[b,right=of place] (merge) {Merge across\\cameras};
+  \node[b,below=of merge] (track) {Kalman\\tracker};
+  \node[b,left=of track] (risk) {All-round\\risk};
+  \node[b,left=of risk] (view) {3D\\views};
+  \node[b,below=of det] (map) {HD map\\and pose};
+  \draw[->] (cam) -- (det); \draw[->] (det) -- (place); \draw[->] (place) -- (merge);
+  \draw[->] (merge) -- (track); \draw[->] (track) -- (risk); \draw[->] (risk) -- (view);
+  \draw[->] (map) -| (place);
+\end{tikzpicture}
+\caption{Pipeline of the surround mode.}\label{fig:av2}
+\end{figure}
+
+\subsection{Tracking and speed}
+Each road user has a constant-velocity Kalman filter with state $[x,y,v_x,v_y]^\top$ in map coordinates, so it keeps
+its identity when it moves from one camera to the next. Measurement noise is larger along the viewing ray than across
+it. Confident detections are associated first and weak ones only extend existing tracks, as in
+ByteTrack~\cite{bytetrack}, with Mahalanobis gating and optimal assignment.
+
+\subsection{Vehicle type and size}
+Detector classes are photo classes, so pickups and large SUVs are often reported as trucks. The physical height
+$h=(y_2-y_1)\,Z/f_y$ worked out from each box separates cars, SUVs, pickups or vans, trucks and buses, and vehicles
+are not allowed to overlap. On the test drives, of the matched vehicles drawn as a lorry or bus, those that really are
+large rose from 6.7\,\% to 100\,\%. Unmatched detections are not covered by this figure.
+
+\subsection{All-round risk}
+The ego car is rolled forward with its speed and turn rate, every road user with its velocity, for 4\,s. Predicted
+contact within 1.5\,s is \emph{danger} and within 3\,s \emph{caution}. Further cautions cover pedestrians and riders
+near a moving car, vehicles closing in from the side and obstacles behind while reversing.
+
+\subsection{Accuracy}
+Drives are split whole, never by frame: the detector and settings were chosen on two tuning drives and scored on two
+test drives (Table~\ref{tab:av2}). No network was trained.
+\begin{table}[ht]\centering
+\caption{Test drives, all seven cameras, objects within 30\,m.}\label{tab:av2}
+\begin{tabular}{lrr}\toprule
+Measure & YOLO11n, nearest neighbour & YOLO26m, Kalman\\\midrule
+Labelled objects found & 71.2\,\% & 76.1\,\%\\
+Detections matching a label & 79.9\,\% & 86.3\,\%\\
+Median distance error & 0.88\,m & 0.80\,m\\
+Mean speed error & 1.16\,m/s & 0.56\,m/s\\
+Identity changes per 100 matches & 7.4 & 1.4\\
+\bottomrule\end{tabular}
+\end{table}
+The gains depend on an HD map, which an ordinary dashcam does not provide. The risk alerts have no ground truth and
+were not evaluated. Argoverse~2 is licensed CC~BY-NC-SA~4.0 (non-commercial).
 
 \section{Limitations}
 \begin{itemize}
@@ -300,7 +360,7 @@ Range & Road pixels & $n$ & Vehicles & $n$\\\midrule
   \item Potholes and speed breakers need a trained model; classical lane detection needs painted lanes.
   \item The neural depth cue is unvalidated against ground truth and costly on a laptop, hence optional.
   \item The stereo benchmark is synthetic and KITTI numbers were not measured in this work (the KITTI evaluator is provided but needs the registered data set); SGBM is weak on textureless road and needs well-rectified input.
-  \item The benchmark is synthetic; it validates the mathematics but not end-to-end accuracy on real footage, for which no metric ground truth was available.
+  \item The benchmark is synthetic; it validates the mathematics but not end-to-end accuracy on real footage, for which no metric ground truth was available (the replay mode, which has labels, is evaluated separately).
 \end{itemize}
 
 \section{Future Work}

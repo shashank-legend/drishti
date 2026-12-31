@@ -81,8 +81,8 @@ export class World {
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0d1014);
-    this.scene.fog = new THREE.Fog(0x0d1014, 45, 110);
+    this.scene.background = new THREE.Color(0x0b0f17);
+    this.scene.fog = new THREE.Fog(0x0b0f17, 60, 150);
 
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -287,8 +287,12 @@ export class World {
       for (let z = 0; z <= reach; z += 2) pts.push([this.curvTarget * z * z / 2, z]);
     }
     pts = pts.filter((p) => p[1] <= reach);
+    if (this.egoState.reverse) {       // backing up: the planned path runs behind the car
+      const back = -this.ego.userData.length;
+      pts = [0, 2, 4, 6, 8].map((d) => [0, back - d]);
+    }
     if (pts.length < 2) { this.planned.visible = false; return; }
-    if (pts[0][1] > 0.5) pts.unshift([0, 0]);
+    if (!this.egoState.reverse && pts[0][1] > 0.5) pts.unshift([0, 0]);
     this._ribbon(this.planned.geometry, pts, 0.95, 0.03, true);
     this.planned.visible = true;
     const lvl = this.level;
@@ -408,7 +412,7 @@ export class World {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 64;
     const g = c.getContext('2d');
-    g.font = '600 30px "Segoe UI", system-ui, sans-serif';
+    g.font = '600 30px "Chakra Petch", system-ui, sans-serif';
     const w = Math.min(g.measureText(txt).width + 28, 256);
     g.fillStyle = violation ? 'rgba(120,40,160,0.92)' : 'rgba(11,13,16,0.78)';
     g.beginPath(); g.roundRect((256 - w) / 2, 8, w, 48, 14); g.fill();
@@ -527,7 +531,7 @@ export class World {
       pos = new THREE.Vector3(0, 58, -19); look = new THREE.Vector3(0, 0, -20);
     } else {
       // low chase camera behind our car, looking down the road
-      pos = new THREE.Vector3(0, 7.2, 15.5); look = new THREE.Vector3(0, 0, -16);
+      pos = new THREE.Vector3(0, 7.4, 15); look = new THREE.Vector3(0, 0, -11);
       look.x += this.curv * 18 * 18 / 2 * 0.6;     // glance into the bend
       if (sel) look.lerp(sel.model.position, 0.35);   // gently glance toward the inspected object
     }

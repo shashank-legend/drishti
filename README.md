@@ -1,18 +1,23 @@
 <p align="center"><img src="docs/logo.svg" alt="Drishti: see the risk before it happens" width="520"></p>
 
-# Drishti: monocular 3D scene understanding with a predictive risk field
+# Drishti: camera-only 3D scene understanding with all-round collision warning
 
 **Theme:** Intelligent Scene Understanding & Visual Simulation
 
-A driver-awareness visualisation built from a **single ordinary dashcam video**:
-no lidar, no radar, no GPU required. The system detects and tracks road users, estimates
-where they are in metres, predicts where they're going, scores collision risk, and renders
-everything as a live 3D digital twin with a GPU-shaded **risk field** on the road.
+A driver-awareness visualisation that uses **cameras only**: no lidar, no radar. It finds road users, places them in
+metres, tracks their speed, warns about collision risk and draws the scene in 3D.
+
+- **Surround mode** (`/av360.html`, the main demo): **seven cameras** and a road map from a recorded drive, YOLO26
+  detection, a Kalman tracker across all cameras and risk ahead, beside and behind.
+- **Single-camera mode** (`/`): one ordinary dashcam video or a simulation, described below.
+
+Both are drawn in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ```
  dashcam frame ─► YOLO11 detect ─► ByteTrack IDs ─► monocular 3D ─► Kalman filter ─► risk reasoning ─► WebSocket ─► Three.js 3D twin
                   (what?)          (which one?)     (where? in m)   (how fast?)      (how dangerous?)    (JSON)       + risk-field shader
 ```
+
 
 ## What's new compared to typical projects
 
@@ -62,20 +67,21 @@ python -m venv .venv
 ```
 
 **macOS / Linux:** `./start.sh` (creates the venv, installs everything, opens the browser).
-**Windows:** double-click `start.bat`. Open **http://localhost:8000**. Four real dashcam clips are
-included in `videos/` (credits in `videos/README.md`); choose one from the dropdown, or choose
-**Simulation** (works without any video).
+**Windows:** double-click `start.bat`. Open **http://localhost:8000**. Choose a **Simulation** (no video needed),
+or add your own dashcam clip to `videos/` (see `videos/README.md`).
 
 The first run downloads `yolo11n.pt` (~6 MB) automatically.
 
-Dashboard cluster: gear (P/D), turn indicators from measured yaw, an Autosteer-style lane status (blue = real lanes locked, purple = virtual lane, amber = drifting), an edge glow that turns amber/red with the threat level, and a coloured aura under our car.
+Dashboard cluster: gear (P/R/D), turn indicators from measured yaw, an Autosteer-style lane status (blue = real lanes locked, purple = virtual lane, amber = drifting), an edge glow that turns amber/red with the threat level, and a coloured aura under our car.
 
 Controls: `Space` play/pause · `1` chase view · `2` top view · `3` orbit (drag to rotate) ·
 `P` road projection · `R` risk field · `L` labels · weather dropdown (day/night/rain/fog) · click a car or an alert to
 inspect it · `Esc` deselect.
 
-**Best demo:** `udacity_project_video.mp4` → tick *Road projection* → press `2` (top view).
-You see a live bird's-eye view where the real painted lanes line up with the detected 3D lanes.
+**360° map replay** (`/av360.html`): seven cameras and the road map from one
+[Argoverse 2](https://www.argoverse.org/) drive (CC BY-NC-SA 4.0, non-commercial). The data is not in this
+repository: put a drive in `../data/av2/<id>/`, then run `pip install pyarrow` and
+`python backend/av2_360.py ../data/av2/<id>`.
 
 ## Testing and benchmark
 
@@ -145,6 +151,12 @@ backend/app/
   reasoning/risk.py       [Reasoning]  trajectory prediction, TTC, risk, explanations
   pipeline.py             [Reasoning]  glues the stages; VideoSource + SimSource
   server.py               [Reasoning]  FastAPI + WebSocket streaming
+backend/
+  av2_360.py              surround pipeline (Argoverse 2: seven cameras + map, YOLO26)
+  app/perception/tracker3d.py   [Perception] Kalman tracker on the road, across all cameras
+  app/reasoning/surround.py     [Reasoning]  collision risk ahead, beside and behind
+  av2_tune.py             chooses settings on the tuning drives only
+  av2_score.py            scores tuning and test drives separately
 frontend/
   index.html, style.css   dashboard layout
   src/world.js            [Graphics]   Three.js scene, ego car, entities, cameras
@@ -154,6 +166,9 @@ frontend/
   src/environment.js      [Graphics]   day/night/rain/fog, headlights, rain particles
   src/hud.js              [Graphics]   alerts, inspector, risk timeline
   src/main.js             [Graphics]   WebSocket + UI wiring
+  av360.html, src/av360.js             360° replay page
+  src/replay3d.js         [Graphics]   3D back / front / orbit views of the replay
+docs/ARCHITECTURE.md      both pipelines and replay accuracy
 docs/SCENE_PROTOCOL.md    the JSON contract between backend and frontend
 docs/TEAM_HANDOVER.md     who owns what, day plan, viva prep
 ```

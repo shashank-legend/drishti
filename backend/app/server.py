@@ -15,6 +15,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import CONFIG, WEATHER_FACTORS
@@ -22,6 +23,7 @@ from .pipeline import IndiaSimSource, SimSource, VideoSource
 
 ROOT = Path(__file__).resolve().parents[2]
 VIDEO_DIR = ROOT / "videos"
+AV2_DIR = ROOT.parent / "data" / "av2"      # prepared 360° drives (kept outside the repository)
 FRONTEND_DIR = ROOT / "frontend"
 VIDEO_EXT = {".mp4", ".mov", ".avi", ".mkv", ".webm"}
 
@@ -56,6 +58,12 @@ def get_config():
 def list_videos():
     VIDEO_DIR.mkdir(exist_ok=True)
     return sorted(p.name for p in VIDEO_DIR.iterdir() if p.suffix.lower() in VIDEO_EXT)
+
+
+@app.get("/api/drives")
+def list_drives():
+    """Drives prepared with av2_360.py, for the 360° replay page."""
+    return sorted(p.parent.parent.name for p in AV2_DIR.glob("*/drishti/replay.json"))
 
 
 def make_source(name: str):
@@ -134,6 +142,13 @@ async def ws_scene(ws: WebSocket):
             state["source"].close()
 
 
+@app.get("/", include_in_schema=False)
+def home():
+    """The seven-camera page when a drive has been prepared, otherwise the single-camera dashboard."""
+    ready = AV2_DIR.is_dir() and any(AV2_DIR.glob("*/drishti/replay.json"))
+    return RedirectResponse("av360.html") if ready else FileResponse(FRONTEND_DIR / "index.html")
+
+
 class NoCacheStatic(StaticFiles):
     """Dashboard files change while developing: make the browser revalidate instead of using stale copies."""
 
@@ -143,4 +158,6 @@ class NoCacheStatic(StaticFiles):
         return resp
 
 
+if AV2_DIR.is_dir():
+    app.mount("/av2", NoCacheStatic(directory=AV2_DIR), name="av2")
 app.mount("/", NoCacheStatic(directory=FRONTEND_DIR, html=True), name="frontend")

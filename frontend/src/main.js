@@ -11,6 +11,12 @@ const select = (id) => { world.selectedId = id; hud.select(id); };
 world.onSelect = select;
 hud.onSelect = (id) => select(hud.selectedId === id ? null : id);
 
+function setStatus(text, state) {
+  $('status').textContent = text;
+  $('status').title = text;
+  $('connDot').dataset.state = state;
+}
+
 // ---- connection --------------------------------------------------------
 let ws, playing = true;
 const send = (m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
@@ -18,31 +24,34 @@ const send = (m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
 function connect() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
   ws.onopen = () => {
-    $('status').textContent = 'Connected';
+    setStatus('Connected', 'ok');
     send({ cmd: 'weather', value: $('weather').value });
     send({ cmd: 'load', source: $('source').value || 'sim' });
   };
-  ws.onclose = () => { $('status').textContent = 'Disconnected, retrying…'; setTimeout(connect, 1500); };
+  ws.onclose = () => { setStatus('Disconnected, retrying…', 'error'); setTimeout(connect, 1500); };
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
     if (m.type === 'scene') {
       world.applyScene(m);
       hud.applyScene(m);
-      countFrame(m);
+      countFrame();
     } else if (m.type === 'status') {
-      $('status').textContent = m.text;
+      setStatus(m.text, 'ok');
     } else if (m.type === 'error') {
-      $('status').textContent = `Error: ${m.text}`;
+      setStatus(`Error: ${m.text}`, 'error');
     }
   };
 }
+
+// 'india_delhi_stray_cattle.webm' -> 'India delhi stray cattle'
+const title = (file) => file.replace(/\.\w+$/, '').replace(/[_-]+/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 async function loadSources() {
   const sel = $('source');
   sel.innerHTML = '<option value="sim">Simulation: highway</option><option value="sim_india">Simulation: Indian street</option>';
   try {
     const vids = await (await fetch('/api/videos')).json();
-    for (const v of vids) sel.insertAdjacentHTML('beforeend', `<option value="${v}">${v}</option>`);
+    for (const v of vids) sel.insertAdjacentHTML('beforeend', `<option value="${v}">${title(v)}</option>`);
     const want = new URLSearchParams(location.search).get('source');
     if (want && [...sel.options].some((o) => o.value === want)) sel.value = want;
     else if (vids.length) sel.value = vids[0];
@@ -50,12 +59,12 @@ async function loadSources() {
 }
 
 // ---- stats ---------------------------------------------------------------
-let frames = 0, lastStat = performance.now(), lastProc = 0;
-function countFrame(m) { frames++; lastProc = m.proc_ms; }
+let frames = 0, lastStat = performance.now();
+function countFrame() { frames++; }
 function updateStats(now) {
   if (now - lastStat < 1000) return;
   const fps = (frames * 1000) / (now - lastStat);
-  $('fps').textContent = `${fps.toFixed(1)} scene fps${lastProc ? ` · ${lastProc.toFixed(0)} ms/frame` : ''}`;
+  $('fps').textContent = frames ? `· ${fps.toFixed(0)} fps` : '';
   frames = 0; lastStat = now;
 }
 
@@ -79,7 +88,8 @@ $('showProj').onchange = (e) => (world.projection.enabled = e.target.checked);
 const setWeather = (v) => { world.env.set(v); send({ cmd: 'weather', value: v }); };
 $('weather').onchange = (e) => setWeather(e.target.value);
 addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'SELECT') return;
+  if (e.key === 'Escape') closeMenu();
+  if (['SELECT', 'INPUT'].includes(e.target.tagName) || (e.code === 'Space' && e.target.tagName === 'BUTTON')) return;
   if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
   if (e.key === '1') setView('chase');
   if (e.key === '2') setView('top');
@@ -89,6 +99,22 @@ addEventListener('keydown', (e) => {
   if (e.key === 'l' || e.key === 'L') { $('showLabels').click(); }
   if (e.key === 'r' || e.key === 'R') { $('showField').click(); }
 });
+
+// display options popover
+const closeMenu = () => { $('displayMenu').hidden = true; $('displayBtn').setAttribute('aria-expanded', 'false'); };
+$('displayBtn').onclick = () => {
+  const open = $('displayMenu').hidden;
+  $('displayMenu').hidden = !open;
+  $('displayBtn').setAttribute('aria-expanded', String(open));
+};
+addEventListener('pointerdown', (e) => { if (!e.target.closest('.menu')) closeMenu(); });
+
+// side panel tabs: driving information first, engineering detail second
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+tabs.forEach((t) => (t.onclick = () => tabs.forEach((o) => {
+  o.setAttribute('aria-selected', String(o === t));
+  $(o.getAttribute('aria-controls')).hidden = o !== t;
+})));
 
 // ---- render loop -----------------------------------------------------------
 let last = performance.now();

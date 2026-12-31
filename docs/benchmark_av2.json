@@ -1,0 +1,58 @@
+{
+  "tune": {
+    "drives": [
+      "20dd185d",
+      "074d2237"
+    ],
+    "frames": 354,
+    "all_7_cameras": {
+      "labelled_objects": 7795,
+      "found_pct": 71.5,
+      "correct_detections_pct": 91.7,
+      "median_distance_error_m": 0.49
+    },
+    "motion": {
+      "speed_error_ms": 0.45,
+      "moving_speed_error_ms": 0.81,
+      "id_switches_per_100": 2.51
+    },
+    "types": {
+      "size_class_right_pct": 98.3,
+      "drawn_as_lorry_that_are_pct": 100.0
+    },
+    "front_camera_only": {
+      "labelled_objects": 7795,
+      "found_pct": 9.3,
+      "correct_detections_pct": 96.5,
+      "median_distance_error_m": 0.69
+    }
+  },
+  "test": {
+    "drives": [
+      "1f434d15",
+      "0bae3b5e"
+    ],
+    "frames": 313,
+    "all_7_cameras": {
+      "labelled_objects": 3646,
+      "found_pct": 76.1,
+      "correct_detections_pct": 86.3,
+      "median_distance_error_m": 0.8
+    },
+    "motion": {
+      "speed_error_ms": 0.56,
+      "moving_speed_error_ms": 0.97,
+      "id_switches_per_100": 1.37
+    },
+    "types": {
+      "size_class_right_pct": 99.9,
+      "drawn_as_lorry_that_are_pct": 100.0
+    },
+    "front_camera_only": {
+      "labelled_objects": 3646,
+      "found_pct": 9.0,
+      "correct_detections_pct": 92.4,
+      "median_distance_error_m": 0.42
+    }
+  }
+}
