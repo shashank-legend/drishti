@@ -36,6 +36,7 @@ class Track:
         self.classes = Counter({det["cls"]: det["conf"]})
         self.cam = det.get("cam")
         self.heights = [det["h"]] if det.get("h") else []
+        self.boxes = [det["box"]] if det.get("box") else []   # (city yaw, length, width) from a 3D detector
 
     def predict(self, dt: float):
         F = np.eye(4)
@@ -59,6 +60,8 @@ class Track:
         self.cam = det.get("cam")
         if det.get("h"):
             self.heights = (self.heights + [det["h"]])[-30:]
+        if det.get("box"):
+            self.boxes = (self.boxes + [det["box"]])[-30:]
 
     @property
     def cls(self) -> str:

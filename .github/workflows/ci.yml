@@ -1,5 +1,5 @@
 name: CI
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -19,3 +19,35 @@ jobs:
       - name: Benchmark smoke test
         working-directory: backend
         run: python evaluate.py
+
+  # Publish the 360° replay to GitHub Pages, only from main and only when the tests pass.
+  # The drive results are too big for git: they come from the "site-data" release (scripts/publish_site_data.py).
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the drive results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download site-data --pattern site-data.zip --dir "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/site-data.zip" -d "$RUNNER_TEMP/data"
+      - name: Build the site
+        run: python3 scripts/build_site.py "$RUNNER_TEMP/data" site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: publish
+        uses: actions/deploy-pages@v4

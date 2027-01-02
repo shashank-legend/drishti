@@ -58,7 +58,7 @@ auto-rickshaws (verified zero-shot with CLIP), multi-rider two-wheelers and unma
 An offline benchmark against synthetic ground truth shows that the fused distance estimate is \textbf{18\,\%}
 more accurate than the better single cue, that Kalman outlier gating halves the velocity error
 (1.10\,$\to$\,0.57\,m/s) and cuts TTC error by 64\,\%, and that a 20~px horizon error inflates distance error
-more than fourfold, which motivates the lane-based self-calibration. The system and its 50 automated tests are open source.
+more than fourfold, which motivates the lane-based self-calibration. The system and its 51 automated tests are open source.
 \end{abstract}
 
 \section{Introduction}
@@ -293,7 +293,7 @@ Range & Road pixels & $n$ & Vehicles & $n$\\\midrule
 \end{table}
 
 \subsection{Software quality}
-50 pytest cases cover stereo and neural depth, fusion, geometry round-trips, Kalman convergence and gating, monotonicity and boundedness of the risk score, cut-in prediction, animal and vulnerable-user handling, queue suppression, weather scaling, both simulators and the HTTP endpoints. They run on Python~3.9 and 3.11 in CI for every push.
+51 pytest cases cover stereo and neural depth, fusion, geometry round-trips, Kalman convergence and gating, monotonicity and boundedness of the risk score, cut-in prediction, animal and vulnerable-user handling, queue suppression, weather scaling, both simulators and the HTTP endpoints. They run on Python~3.9 and 3.11 in CI for every push.
 
 \section{Surround Mode (Seven Cameras)}\label{sec:surround}
 This mode processes a recorded Argoverse~2 drive with seven ring cameras, an HD map and the vehicle pose.
@@ -330,8 +330,12 @@ are not allowed to overlap. On the test drives, of the matched vehicles drawn as
 large rose from 6.7\,\% to 100\,\%. Unmatched detections are not covered by this figure.
 
 \subsection{All-round risk}
+Warnings are checked against the recording: did that road user come within 1.5\,m in the next 4\,s? A 2\,s caution
+horizon, chosen on the tuning drives, gave 18 correct of 22 warnings there, against 21 of 59 with 3\,s. On the test
+drives no warning was correct under either setting (0 of 5 and 0 of 12), so this gain is unconfirmed.
+
 The ego car is rolled forward with its speed and turn rate, every road user with its velocity, for 4\,s. Predicted
-contact within 1.5\,s is \emph{danger} and within 3\,s \emph{caution}. Further cautions cover pedestrians and riders
+contact within 1.5\,s is \emph{danger} and within 2\,s \emph{caution}. Further cautions cover pedestrians and riders
 near a moving car, vehicles closing in from the side and obstacles behind while reversing.
 
 \subsection{Accuracy}

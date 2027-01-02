@@ -25,6 +25,13 @@
       "found_pct": 9.3,
       "correct_detections_pct": 96.5,
       "median_distance_error_m": 0.69
+    },
+    "warnings": {
+      "warnings": 22,
+      "right": 18,
+      "close_passes": 1,
+      "close_passes_warned": 1,
+      "right_pct": 81.8
     }
   },
   "test": {
@@ -53,6 +60,13 @@
       "found_pct": 9.0,
       "correct_detections_pct": 92.4,
       "median_distance_error_m": 0.42
+    },
+    "warnings": {
+      "warnings": 5,
+      "right": 0,
+      "close_passes": 0,
+      "close_passes_warned": 0,
+      "right_pct": 0.0
     }
   }
 }

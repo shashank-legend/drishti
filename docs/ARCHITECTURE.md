@@ -52,7 +52,7 @@ as "truck". The height worked out from each box separates car, SUV, pickup/van, 
 never allowed to occupy the same space. Road edges are drawn as kerbs with pavements.
 
 **Risk** (`app/reasoning/surround.py`): our car follows its speed and turn rate, each road user keeps its velocity,
-and the outlines are rolled 4 s forward. Predicted contact within 1.5 s is danger, within 3 s caution. Extra cautions
+and the outlines are rolled 4 s forward. Predicted contact within 1.5 s is danger, within 2 s caution. Extra cautions
 cover a pedestrian or rider near a moving car, a vehicle closing in from the side, and anything behind while reversing.
 
 Code: `backend/av2_360.py` (pipeline), `app/perception/tracker3d.py`, `app/reasoning/surround.py`, `backend/av2_tune.py` (settings), `backend/av2_score.py` (scores),
@@ -72,4 +72,7 @@ Objects within 30 m, test drives:
 | Identity changes per 100 matches | 7.4 | 1.4 |
 | Matched vehicles drawn as lorry or bus that really are large | 6.7% | 100% |
 
-No network was trained. The gains depend on an HD map. Risk alerts have no ground truth and are not scored.
+No network was trained. The gains depend on an HD map. Warnings are scored against the recording itself (`av2_alerts.py`): was that road user within 1.5 m of us in the
+next 4 s? Shortening the caution horizon from 3 s to 2 s raised this from 36% (21 of 59) to 82% (18 of 22) on the
+tuning drives. The test drives gave no correct warnings either way (0 of 12, then 0 of 5), so the gain is not yet
+confirmed on unseen data.

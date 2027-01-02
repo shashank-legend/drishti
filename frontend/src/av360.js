@@ -15,17 +15,24 @@ let data, scene3d, base = '', drive = '', index = -1, head = 0, playing = false,
 
 // the drive list, test drives first, each labelled with the set it belongs to
 async function findReplay() {
-  const drives = await (await fetch('/api/drives')).json();
+  const drives = await (await fetch('api/drives')).json();
   if (!drives.length) throw new Error('no drive');
-  const split = await fetch('/av2/split.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  const split = await fetch('av2/split.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   const setOf = (d) => (split.test?.includes(d) ? 'Test' : split.tune?.includes(d) ? 'Tuning' : 'Unsorted');
   drives.sort((a, b) => setOf(a).localeCompare(setOf(b)));
   const want = new URLSearchParams(location.search).get('drive');
   drive = drives.includes(want) ? want : drives[0];
   $('drive').innerHTML = drives.map((d) => `<option value="${encodeURIComponent(d)}"${d === drive ? ' selected' : ''}>${setOf(d)} · ${d.replace(/[<>&"]/g, '')}</option>`).join('');
   $('drive').onchange = (e) => { location.search = `?drive=${e.target.value}`; };
-  base = `/av2/${drive}/drishti`;
-  return (await fetch(`${base}/replay.json`)).json();
+  base = `av2/${drive}/drishti`;
+  const main = await (await fetch(`${base}/replay.json`)).json();
+  // drives that also have results from another detector get a second menu to switch between them
+  const models = main.metrics.models ?? [];
+  const model = models.find((m) => m === new URLSearchParams(location.search).get('model'));
+  $('model').hidden = !models.length;
+  $('model').value = model ?? '';
+  $('model').onchange = (e) => { location.search = `?drive=${encodeURIComponent(drive)}${e.target.value ? `&model=${e.target.value}` : ''}`; };
+  return model ? (await fetch(`${base}/replay_${model}.json`)).json() : main;
 }
 
 const worstOf = (objs) => objs.reduce((a, o) => (RANK[o.level] > (a ? RANK[a.level] : 0) || (a && o.level === a.level && o.risk > a.risk) ? o : a), null);
@@ -47,7 +54,7 @@ function panel(i) {
   for (const cam of CAMS) {
     if (!cam) continue;
     const img = $(cam[0]);
-    img.src = `${base}/thumbs/${f.images[cam[0]]}`;
+    img.src = `${base}/${data.metrics.thumbs ?? 'thumbs'}/${f.images[cam[0]]}`;
     img.parentElement.className = flagged[cam[0]] ?? '';
   }
   showZoom();
@@ -69,7 +76,10 @@ function panel(i) {
 function showZoom() {
   $('zoom').hidden = !zoomed;
   if (!zoomed) return;
-  $('zoom').querySelector('img').src = `/av2/${drive}/sensors/cameras/${data.frames[index].images[zoomed[0]]}`;
+  const shot = data.frames[index].images[zoomed[0]], big = $('zoom').querySelector('img');
+  // the hosted site carries only the small pictures: show that one when the full-size one is not there
+  big.onerror = () => { big.onerror = null; big.src = `${base}/${data.metrics.thumbs ?? 'thumbs'}/${shot}`; };
+  big.src = `av2/${drive}/sensors/cameras/${shot}`;
   $('zoom').querySelector('figcaption').textContent = `${zoomed[1]} camera`;
 }
 

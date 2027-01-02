@@ -32,6 +32,14 @@ def centre_from_near(x, y, heading, length, width):
     return x * (1 + half / r), y * (1 + half / r)
 
 
+def near_from_centre(cx, cy, heading, length, width):
+    """The point of a body closest to our origin, given its centre: the inverse of centre_from_near."""
+    c, s = math.cos(heading), math.sin(heading)
+    along = min(max(-(cx * c + cy * s), -length / 2), length / 2)
+    across = min(max(cx * s - cy * c, -width / 2), width / 2)
+    return cx + along * c - across * s, cy + along * s + across * c
+
+
 def _corners(o):
     c, s = math.cos(o["yaw"]), math.sin(o["yaw"])
     return [(o["cx"] + c * i * o["l"] / 2 - s * j * o["w"] / 2, o["cy"] + s * i * o["l"] / 2 + c * j * o["w"] / 2)

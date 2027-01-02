@@ -12,3 +12,4 @@ backend/weights/
 *.out
 *.synctex.gz
 .venv-unix/
+site/

@@ -196,7 +196,9 @@ ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: col
 /* ---- seven-camera page: a car's own display. Road first, controls under it, detail at the side ---- */
 body.day { --bg: #eceff3; --surface: #ffffff; --raised: #f2f4f7; --line: #d8dde5; --text: #171c26; --muted: #5d6778;
   --safe: #12874a; --caution: #b56a00; --danger: #d62f33; color-scheme: light; }
-#drive { width: auto; }
+#drive, #model { width: auto; }
+.credit { font-size: 11px; margin: 6px 0 0; }
+.credit a { color: inherit; }
 .replay #viewport canvas { position: absolute; inset: 0; }
 .replay .hud, .replay .banner, .replay .seg, .transport { backdrop-filter: blur(10px); }
 body.day .hud, body.day .seg, body.day .banner, body.day .transport { background: rgba(255, 255, 255, .9); box-shadow: 0 6px 24px rgba(20, 30, 50, .10); }

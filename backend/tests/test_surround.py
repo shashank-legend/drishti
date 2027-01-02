@@ -1,4 +1,7 @@
+import math
+
 import numpy as np
+import pytest
 
 from app.perception.tracker3d import Tracker
 from app.reasoning.surround import assess_surround
@@ -56,3 +59,17 @@ def test_next_lane_traffic_and_queues_are_safe():
 def test_reversing_towards_a_person():
     a = assess_surround(obj(-4, 0, g="person", cls="person"), ego_speed=-1.5)
     assert a["level"] in ("caution", "danger")
+
+
+def test_far_off_contact_is_not_yet_a_warning():
+    assert assess_surround(obj(24, 0), ego_speed=8.0)["level"] == "safe"       # about 2.5 s away
+    assert assess_surround(obj(18, 0), ego_speed=8.0)["level"] == "caution"
+
+
+def test_nearest_point_and_centre_agree():
+    """A 3D detector gives centres; the page and scoring also need the point of the body closest to us."""
+    from app.perception.shapes import near_from_centre
+
+    assert near_from_centre(10.0, 0.0, 0.0, 4.0, 2.0) == pytest.approx((8.0, 0.0))       # ahead, same direction
+    assert near_from_centre(0.0, 5.0, 0.0, 4.0, 2.0) == pytest.approx((0.0, 4.0))        # beside us
+    assert near_from_centre(10.0, 0.0, math.pi / 2, 4.0, 2.0) == pytest.approx((9.0, 0.0))  # crossing

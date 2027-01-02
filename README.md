@@ -201,3 +201,14 @@ docs/TEAM_HANDOVER.md     who owns what, day plan, viva prep
 - Potholes and unmarked speed breakers need a trained model: future work.
 - Classical lane detection needs painted lanes; on worn city markings it finds nothing and the horizon falls back to the preset.
 - Future work: learned depth (Depth Anything V2), learned lane detection, evaluation on KITTI ground truth (incl. the ego-speed estimate against its GPS/IMU).
+
+## Hosted replay
+
+<https://shashank-legend.github.io/drishti/> shows the seven-camera replay of the prepared drives. It is a static
+site: detection was run in advance, and live detection still needs the local app.
+
+- **Code changes:** push to `main`. The tests run and, if they pass, the site is rebuilt and published.
+- **New drive results:** `python3 scripts/publish_site_data.py` uploads them and redeploys.
+
+Camera pictures and map data: [Argoverse 2](https://www.argoverse.org/av2.html), CC BY-NC-SA 4.0, non-commercial use.
+

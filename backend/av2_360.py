@@ -20,7 +20,7 @@ import pyarrow.feather as feather
 
 from app.config import CONFIG
 from app.perception.tracker3d import Tracker
-from app.perception.shapes import SIZES, centre_from_near, separate, vehicle_type
+from app.perception.shapes import SIZES, centre_from_near, near_from_centre, separate, vehicle_type
 from app.reasoning.surround import SHAPE, assess_surround
 
 CAMS = ["ring_front_left", "ring_front_center", "ring_front_right", "ring_side_left",
@@ -359,8 +359,8 @@ def build(drive: Path, raw_frames, params=PARAMS):
         speed = float(velocity @ np.array([np.cos(yaw), np.sin(yaw)]))        # signed: negative = reversing
         to_city = turn(yaw)
 
-        found = []
-        for b in raw["boxes"]:
+        found = [dict(d, box=(d["yaw"] + yaw, d["l"], d["w"])) for d in raw.get("found", [])]   # a 3D detector's own
+        for b in raw.get("boxes", []):
             if b["conf"] < params["conf"]:
                 continue
             if params["drop_side_cut"] and (b["box"][0] < 4 or b["box"][2] > b["w"] - 4):
@@ -372,7 +372,8 @@ def build(drive: Path, raw_frames, params=PARAMS):
                 continue                      # taller than any road vehicle: a wall or a hoarding
             if np.hypot(x, y) < 80:
                 found.append({"cls": b["cls"], "g": GROUP[b["cls"]], "conf": b["conf"], "x": x, "y": y, "cam": b["cam"], "h": high})
-        found = dedupe(found, params)
+        if "found" not in raw:
+            found = dedupe(found, params)
         for d in found:
             d["city"] = pos + to_city @ np.array([d["x"], d["y"]])
 
@@ -383,7 +384,10 @@ def build(drive: Path, raw_frames, params=PARAMS):
             v = t.x[2:] if reliable and np.linalg.norm(t.x[2:]) > 0.8 else np.zeros(2)
             vx, vy = to_city.T @ v
             seen = memory.get(t.id, {})
-            if np.linalg.norm(v) > 1.5:
+            if t.boxes:                       # a 3D detector says which way it faces, even when still or reversing
+                recent = [b[0] for b in t.boxes[-5:]]
+                city_heading = float(np.arctan2(np.sin(recent).sum(), np.cos(recent).sum()))
+            elif np.linalg.norm(v) > 1.5:
                 city_heading = float(np.arctan2(v[1], v[0]))
             elif "heading" in seen:
                 city_heading = seen["heading"]
@@ -392,9 +396,14 @@ def build(drive: Path, raw_frames, params=PARAMS):
             heading = float(np.arctan2(np.sin(city_heading - yaw), np.cos(city_heading - yaw)))
             kind = vehicle_type(t.cls, t.heights) if t.group == "vehicle" else t.group
             length, width = SIZES[kind][:2] if t.group == "vehicle" else SHAPE[t.group]
-            cx, cy = centre_from_near(float(x), float(y), heading, length, width) if t.group == "vehicle" else (x, y)
+            if t.boxes:                       # it tracks centres and measures the size
+                length, width = (float(v) for v in np.median([b[1:] for b in t.boxes], axis=0))
+                cx, cy = x, y
+                x, y = near_from_centre(float(cx), float(cy), heading, length, width)
+            else:
+                cx, cy = centre_from_near(float(x), float(y), heading, length, width) if t.group == "vehicle" else (x, y)
             objs.append({"id": t.id, "cls": t.cls, "type": kind, "g": t.group, "conf": round(float(t.best_conf), 3),
-                         "x": float(x), "y": float(y), "cx": float(cx), "cy": float(cy), "l": length, "w": width,
+                         "x": float(x), "y": float(y), "cx": float(cx), "cy": float(cy), "l": round(length, 2), "w": round(width, 2),
                          "vx": float(vx), "vy": float(vy), "speed": float(np.linalg.norm(v)), "yaw": heading,
                          "cam": t.cam, "coasted": t.missed > 0})
             extra[t.id] = (reliable, city_heading, seen)
@@ -461,11 +470,9 @@ def kerbs(drivable):
     return out
 
 
-def main(drive: Path):
-    out = drive / "drishti"
-    found = detect(drive)
-    draw_thumbs(drive, found, PARAMS["conf"])
-    frames, (ox, oy) = build(drive, found)
+def write_replay(drive: Path, frames, origin, detector: str, path: Path, **extra):
+    """Map, frames and accuracy figures, as the page reads them."""
+    ox, oy = origin
     raw = json.loads(next((drive / "map").glob("log_map_archive_*.json")).read_text())
     line = lambda pts: [[round(p["x"] - ox, 2), round(p["y"] - oy, 2)] for p in pts]
     road = {
@@ -476,13 +483,23 @@ def main(drive: Path):
     }
     road["kerbs"] = kerbs(road["drivable"])
     metrics = {"drive": drive.name, "range_m": SCORE_RANGE, "frames": len(frames),
-               "detector": Path(DETECTOR).stem, "motion": score_motion(frames), "types": score_types(frames),
+               "detector": detector, **extra, "motion": score_motion(frames), "types": score_types(frames),
                "all_7_cameras": score(frames), "front_camera_only": score(frames, "ring_front_center")}
     for f in frames:
         for d in f["objs"]:
             for k in ("x", "y", "cx", "cy", "vx", "vy", "speed", "yaw"):
                 d[k] = round(d[k], 2)
-    (out / "replay.json").write_text(json.dumps({"map": road, "frames": frames, "metrics": metrics}))
+    path.write_text(json.dumps({"map": road, "frames": frames, "metrics": metrics}))
+    return metrics
+
+
+def main(drive: Path):
+    out = drive / "drishti"
+    found = detect(drive)
+    draw_thumbs(drive, found, PARAMS["conf"])
+    frames, origin = build(drive, found)
+    others = {"models": ["far3d"]} if (out / "replay_far3d.json").exists() else {}
+    metrics = write_replay(drive, frames, origin, Path(DETECTOR).stem, out / "replay.json", **others)
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2))
     print(json.dumps(metrics, indent=2))
 

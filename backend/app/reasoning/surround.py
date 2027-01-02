@@ -15,7 +15,8 @@ from .risk import VULNERABLE
 EGO_BACK, EGO_FRONT, EGO_HALF_W = -1.0, 3.8, 1.0
 SHAPE = {"vehicle": (4.4, 1.9), "two-wheeler": (1.8, 0.7), "person": (0.6, 0.6)}   # length, width
 HORIZON, STEP = 4.0, 0.2
-TTC_DANGER, TTC_CAUTION = 1.5, 3.0
+# seconds to contact. Further ahead than 2 s, straight-line guesses were mostly wrong (see av2_alerts.py)
+TTC_DANGER, TTC_CAUTION = 1.5, 2.0
 
 
 def zone(x: float, y: float) -> str:
